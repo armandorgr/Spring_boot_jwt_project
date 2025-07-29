@@ -1,14 +1,18 @@
 package com.example.demo.controller;
 
-import com.example.demo.CustomUserDetailsService;
-import com.example.demo.TokenBlacklistService;
+import com.example.demo.service.CustomUserDetailsService;
+import com.example.demo.service.TokenBlacklistService;
+import com.example.demo.controller.requests.LoginRequest;
+import com.example.demo.controller.requests.LogoutRequest;
+import com.example.demo.controller.requests.TokenRefreshRequest;
 import com.example.demo.controller.responses.ApiResponse;
 import com.example.demo.controller.responses.JwtResponse;
 import com.example.demo.model.RefreshToken;
 import com.example.demo.model.User;
 import com.example.demo.security.JwtTokenUtil;
-import com.example.demo.security.RefreshTokenService;
-import com.example.demo.security.TokenRefreshException;
+import com.example.demo.service.RefreshTokenService;
+import com.example.demo.controller.exception.TokenRefreshException;
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
@@ -49,22 +53,21 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<ApiResponse<JwtResponse>> register (@RequestBody LoginRequest loginRequest){
+    public ResponseEntity<ApiResponse<String>> register (@RequestBody @Valid LoginRequest loginRequest){
         try{
             this.logger.debug(String.format("Intento de registro de usuario con username: %s", loginRequest.getUsername()));
             userDetailsService.registerUser(loginRequest.getUsername(), this.passwordEncoder.encode(loginRequest.getPassword()));
         }catch (DuplicateKeyException e){
             this.logger.debug(String.format("Excepcion de tipo %s", e.getClass()));
-            ApiResponse<JwtResponse> response = new ApiResponse<>("Error", "Ya existe una cuenta con este username", null, null);
-            return ResponseEntity.status(401).body(response);
+            throw e;
         }
-        ApiResponse<JwtResponse> response = new ApiResponse<>("Success", "Usuario registrado correctamente", null, null);
+        ApiResponse<String> response = new ApiResponse<>("Success", "Usuario registrado correctamente", null, null);
         this.logger.debug(String.format("Registro correcto de usuario con username: %s", loginRequest.getUsername()));
         return ResponseEntity.ok(response);
     }
 
     @PostMapping("/login")
-    public ResponseEntity<ApiResponse<JwtResponse>> login(@RequestBody LoginRequest request) {
+    public ResponseEntity<ApiResponse<JwtResponse>> login(@RequestBody @Valid LoginRequest request) {
         this.logger.debug(String.format("Intento de inicio de sesión por usuario con username: %s", request.getUsername()));
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
@@ -74,21 +77,18 @@ public class AuthController {
         );
         final User userDetails = (User) authentication.getPrincipal();
         final String token = jwtTokenUtil.generateToken(userDetails);
-
         String userId = userDetails.getId();
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(userId);
-
         ApiResponse<JwtResponse> response = new ApiResponse<>("Success", "Inicio de sesión correcto", new JwtResponse(token,refreshToken.getToken()), null);
         this.logger.debug(String.format("Inicio de sesión correcto por usuario con username: %s", request.getUsername()));
         return ResponseEntity.ok(response);
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<ApiResponse<JwtResponse>> logout(@RequestBody LogoutRequest request, Authentication authentication){
+    public ResponseEntity<ApiResponse<String>> logout(@RequestBody @Valid LogoutRequest request, Authentication authentication){
         refreshTokenService.findByToken(request.refreshToken())
                 .ifPresent(refreshToken ->
                     refreshTokenService.deleteRefreshToken(refreshToken.getId()));
-
         String accessToken = request.accessToken();
         if(accessToken != null && !accessToken.isBlank()){
             long expMillis = jwtTokenUtil.extractExpiration(accessToken).getTime();
@@ -98,13 +98,13 @@ public class AuthController {
             blacklistService.blacklistToken(accessToken, ttl);
         }
         SecurityContextHolder.clearContext();
-        ApiResponse<JwtResponse> response = new ApiResponse<>("Success", "Sesión cerrada correctamente", null, null);
+        ApiResponse<String> response = new ApiResponse<>("Success", "Sesión cerrada correctamente", null, null);
         this.logger.debug(String.format("Sesión cerrada por usuario con username: %s", authentication.getCredentials()));
         return ResponseEntity.ok(response);
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<ApiResponse<JwtResponse>> refreshToken(@RequestBody TokenRefreshRequest request){
+    public ResponseEntity<ApiResponse<JwtResponse>> refreshToken(@RequestBody @Valid TokenRefreshRequest request){
         this.logger.debug(String.format("Intento de refresco de token por usuario con token: %s", request.getRefreshToken()));
         RefreshToken refreshToken = refreshTokenService.findByToken(request.getRefreshToken()).orElseThrow(() -> new TokenRefreshException("Token de refresco inválido"));
         refreshToken = refreshTokenService.verifyExpiration(refreshToken);

@@ -1,6 +1,9 @@
-package com.example.demo.controller;
+package com.example.demo.controller.requests;
+
+import jakarta.validation.constraints.NotBlank;
 
 public class TokenRefreshRequest {
+    @NotBlank(message = "RefreshToken is mandatory")
     private String refreshToken;
 
     public String getRefreshToken() {

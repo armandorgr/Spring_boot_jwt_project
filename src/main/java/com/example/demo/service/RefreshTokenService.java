@@ -1,7 +1,8 @@
-package com.example.demo.security;
+package com.example.demo.service;
 
 import com.example.demo.model.RefreshToken;
 import com.example.demo.repository.RefreshTokenRepository;
+import com.example.demo.controller.exception.TokenRefreshException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import java.time.Instant;

@@ -1,6 +1,6 @@
 package com.example.demo.security;
 
-import com.example.demo.CustomUserDetailsService;
+import com.example.demo.service.CustomUserDetailsService;
 import com.example.demo.model.User;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,8 +11,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
-
-import java.util.Objects;
 
 @Component
 public class CustomAuthenticationProvider implements AuthenticationProvider {
@@ -29,7 +27,6 @@ public class CustomAuthenticationProvider implements AuthenticationProvider {
     public Authentication authenticate(Authentication authentication) throws AuthenticationException {
         String username = authentication.getName();
         String password = authentication.getCredentials().toString();
-        logger.debug("Intento de inicio de sesión con username: {} y password: {}", username, password);
 
         User userDetails = (User) userDetailsService.loadUserByUsername(username);
         logger.debug("Usuario encontrado en base de datos");

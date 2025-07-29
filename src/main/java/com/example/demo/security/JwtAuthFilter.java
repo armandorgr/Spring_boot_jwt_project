@@ -1,7 +1,7 @@
 package com.example.demo.security;
 
-import com.example.demo.CustomUserDetailsService;
-import com.example.demo.TokenBlacklistService;
+import com.example.demo.service.CustomUserDetailsService;
+import com.example.demo.service.TokenBlacklistService;
 import com.example.demo.controller.exception.BlackListedTokenException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.ExpiredJwtException;
