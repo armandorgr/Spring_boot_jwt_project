@@ -53,11 +53,11 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<ApiResponse<String>> register (@RequestBody @Valid LoginRequest loginRequest){
-        try{
+    public ResponseEntity<ApiResponse<String>> register(@RequestBody @Valid LoginRequest loginRequest) {
+        try {
             this.logger.debug(String.format("Intento de registro de usuario con username: %s", loginRequest.getUsername()));
             userDetailsService.registerUser(loginRequest.getUsername(), this.passwordEncoder.encode(loginRequest.getPassword()));
-        }catch (DuplicateKeyException e){
+        } catch (DuplicateKeyException e) {
             this.logger.debug(String.format("Excepcion de tipo %s", e.getClass()));
             throw e;
         }
@@ -79,18 +79,18 @@ public class AuthController {
         final String token = jwtTokenUtil.generateToken(userDetails);
         String userId = userDetails.getId();
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(userId);
-        ApiResponse<JwtResponse> response = new ApiResponse<>("Success", "Inicio de sesión correcto", new JwtResponse(token,refreshToken.getToken()), null);
+        ApiResponse<JwtResponse> response = new ApiResponse<>("Success", "Inicio de sesión correcto", new JwtResponse(token, refreshToken.getToken()), null);
         this.logger.debug(String.format("Inicio de sesión correcto por usuario con username: %s", request.getUsername()));
         return ResponseEntity.ok(response);
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<ApiResponse<String>> logout(@RequestBody @Valid LogoutRequest request, Authentication authentication){
+    public ResponseEntity<ApiResponse<String>> logout(@RequestBody @Valid LogoutRequest request, Authentication authentication) {
         refreshTokenService.findByToken(request.refreshToken())
                 .ifPresent(refreshToken ->
-                    refreshTokenService.deleteRefreshToken(refreshToken.getId()));
+                        refreshTokenService.deleteRefreshToken(refreshToken.getId()));
         String accessToken = request.accessToken();
-        if(accessToken != null && !accessToken.isBlank()){
+        if (accessToken != null && !accessToken.isBlank()) {
             long expMillis = jwtTokenUtil.extractExpiration(accessToken).getTime();
             long currentMillis = System.currentTimeMillis();
             long ttl = Math.max(0, expMillis - currentMillis);
@@ -104,7 +104,7 @@ public class AuthController {
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<ApiResponse<JwtResponse>> refreshToken(@RequestBody @Valid TokenRefreshRequest request){
+    public ResponseEntity<ApiResponse<JwtResponse>> refreshToken(@RequestBody @Valid TokenRefreshRequest request) {
         this.logger.debug(String.format("Intento de refresco de token por usuario con token: %s", request.getRefreshToken()));
         RefreshToken refreshToken = refreshTokenService.findByToken(request.getRefreshToken()).orElseThrow(() -> new TokenRefreshException("Token de refresco inválido"));
         refreshToken = refreshTokenService.verifyExpiration(refreshToken);

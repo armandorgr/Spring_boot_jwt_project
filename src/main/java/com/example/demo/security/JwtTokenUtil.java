@@ -7,6 +7,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
+import java.time.Clock;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -23,6 +24,12 @@ public class JwtTokenUtil {
 
     @Value("${jwt.issuer}")
     private String issuer;
+
+    private final Clock clock;
+
+    public JwtTokenUtil(Clock clock){
+        this.clock = clock;
+    }
 
     // Genera una clave segura a partir del secreto
     private SecretKey getSigningKey() {
@@ -55,7 +62,7 @@ public class JwtTokenUtil {
 
     // Verifica si el token ha expirado
     private boolean isTokenExpired(String token) {
-        return extractExpiration(token).before(new Date());
+        return extractExpiration(token).before(Date.from(clock.instant()));
     }
 
     // Extrae la fecha de expiración

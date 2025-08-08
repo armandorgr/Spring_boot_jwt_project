@@ -17,8 +17,8 @@ public class CustomUserDetailsService implements UserDetailsService {
         this.userRepo = userRepo;
     }
 
-    public void registerUser(String username, String password) {
-        this.userRepo.save(new User(username, password));
+    public UserDetails registerUser(String username, String password) {
+        return this.userRepo.save(new User(username, password));
     }
 
     public UserDetails loadUserById(String id){
