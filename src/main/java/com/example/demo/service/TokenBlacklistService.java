@@ -25,9 +25,7 @@ public class TokenBlacklistService {
     public void blacklistToken(String token, long ttlMillis){
         Document tokenDoc = new Document("_id", token)
                 .append("expiry", Instant.now().plusMillis(ttlMillis));
-
         mongoTemplate.insert(tokenDoc, COLLECTION);
-
         createTTLIndex();
     }
 
@@ -36,6 +34,10 @@ public class TokenBlacklistService {
                 Query.query(Criteria.where("_id").is(token)),
                 COLLECTION
         );
+    }
+
+    public void unBlackListToken(String token){
+        this.mongoTemplate.findAllAndRemove(Query.query(Criteria.where("_id").is(token)), COLLECTION);
     }
 
     private void createTTLIndex(){

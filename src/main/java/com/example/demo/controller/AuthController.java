@@ -12,6 +12,10 @@ import com.example.demo.model.User;
 import com.example.demo.security.JwtTokenUtil;
 import com.example.demo.service.RefreshTokenService;
 import com.example.demo.controller.exception.TokenRefreshException;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,11 +26,9 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
+@Tag(name = "Authentication", description = "The authentication api")
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
@@ -52,7 +54,12 @@ public class AuthController {
         this.blacklistService = blacklistService;
     }
 
-    @PostMapping("/register")
+    @Operation(summary = "Path to register a user", description = "Makes a request to register a new user to the database")
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "User registered successfully"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Tried to register a user that's already registered")
+    })
+    @PostMapping(value = "/register", produces = "application/json")
     public ResponseEntity<ApiResponse<String>> register(@RequestBody @Valid LoginRequest loginRequest) {
         try {
             this.logger.debug(String.format("Intento de registro de usuario con username: %s", loginRequest.getUsername()));
@@ -66,7 +73,13 @@ public class AuthController {
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/login")
+    @Operation(summary = "Path to login", description = "Makes a request to log in")
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "User successfully logged in"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "User not found or bad credentials"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Bad request")
+    })
+    @PostMapping(value = "/login", produces = "application/json")
     public ResponseEntity<ApiResponse<JwtResponse>> login(@RequestBody @Valid LoginRequest request) {
         this.logger.debug(String.format("Intento de inicio de sesión por usuario con username: %s", request.getUsername()));
         Authentication authentication = authenticationManager.authenticate(
@@ -81,10 +94,19 @@ public class AuthController {
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(userId);
         ApiResponse<JwtResponse> response = new ApiResponse<>("Success", "Inicio de sesión correcto", new JwtResponse(token, refreshToken.getToken()), null);
         this.logger.debug(String.format("Inicio de sesión correcto por usuario con username: %s", request.getUsername()));
+        if (blacklistService.isTokenBlackListed(token)) {
+            blacklistService.unBlackListToken(token);
+        }
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/logout")
+    @Operation(summary = "Path to log out", description = "Makes a request to log a user out, blacklisting their access token", security = {@SecurityRequirement(name = "BearerAuth")})
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "User successfully logs out"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Bad request"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Access token missing or user already logged out")
+    })
+    @PostMapping(value = "/logout", produces = "application/json")
     public ResponseEntity<ApiResponse<String>> logout(@RequestBody @Valid LogoutRequest request, Authentication authentication) {
         refreshTokenService.findByToken(request.refreshToken())
                 .ifPresent(refreshToken ->
@@ -103,7 +125,13 @@ public class AuthController {
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/refresh")
+    @Operation(summary = "Path to refresh a expired access token", description = "Makes a request to get a new access token, providing a valid refresh token. The previous refresh token gets invalidated", security = {@SecurityRequirement(name = "BearerAuth")})
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Returns new access token and refresh token"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Bad request"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Access token missing or invalid")
+    })
+    @PostMapping(value = "/refresh", produces = "application/json")
     public ResponseEntity<ApiResponse<JwtResponse>> refreshToken(@RequestBody @Valid TokenRefreshRequest request) {
         this.logger.debug(String.format("Intento de refresco de token por usuario con token: %s", request.getRefreshToken()));
         RefreshToken refreshToken = refreshTokenService.findByToken(request.getRefreshToken()).orElseThrow(() -> new TokenRefreshException("Token de refresco inválido"));

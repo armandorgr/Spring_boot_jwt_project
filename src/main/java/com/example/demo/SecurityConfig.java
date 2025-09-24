@@ -3,6 +3,11 @@ package com.example.demo;
 import com.example.demo.security.CustomAuthenticationProvider;
 import com.example.demo.security.JwtAuthFilter;
 import com.example.demo.security.JwtTokenUtil;
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -33,6 +38,8 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/logout").authenticated()
+                        .requestMatchers("/v3/api-docs").permitAll()
+                        .requestMatchers("/swagger-ui/**").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .anyRequest().authenticated()
                 )
@@ -54,5 +61,19 @@ public class SecurityConfig {
             CustomAuthenticationProvider customAuthenticationProvider
     ){
         return new ProviderManager(customAuthenticationProvider);
+    }
+
+    private SecurityScheme createApiKeyScheme(){
+        return new SecurityScheme()
+                .type(SecurityScheme.Type.HTTP)
+                .bearerFormat("JWT")
+                .scheme("bearer");
+    }
+
+    @Bean
+    public OpenAPI openAPI(){
+        return new OpenAPI()
+                .components(new Components().addSecuritySchemes("BearerAuth", createApiKeyScheme()))
+                .info(new Info().title("JWT Rest Api").description("Basic JWT authentication api").version("1.0"));
     }
 }

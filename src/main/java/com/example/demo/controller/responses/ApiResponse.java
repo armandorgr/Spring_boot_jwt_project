@@ -1,8 +1,12 @@
 package com.example.demo.controller.responses;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Schema(description = "Standard response from the api")
 public class ApiResponse<T> {
     private String status;
     private String message;
+    @Schema(description = "Payload containing the data of the response", oneOf = {String.class, JwtResponse.class}, nullable = true)
     private T data;
     private Object metadata;
 
